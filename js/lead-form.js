@@ -70,14 +70,7 @@
             return;
         }
 
-        const turnstileToken = form.querySelector(
-            '[name="cf-turnstile-response"]'
-        )?.value || '';
-
-        if (!turnstileToken) {
-            alert(t.verification);
-            return;
-        }
+        
 
         isSending = true;
 
@@ -87,7 +80,26 @@
         submitButton.textContent = t.sending;
 
         try {
-            const response = await fetch(
+    // Автоматически ожидаем проверки Turnstile
+    let turnstileToken = '';
+
+    const deadline = Date.now() + 20000;
+
+    while (!turnstileToken && Date.now() < deadline) {
+        turnstileToken = form.querySelector(
+            '[name="cf-turnstile-response"]'
+        )?.value || '';
+
+        if (!turnstileToken) {
+            await new Promise(resolve => setTimeout(resolve, 250));
+        }
+    }
+
+    if (!turnstileToken) {
+        throw new Error("Security verification timeout");
+    }
+
+    const response = await fetch(
                 "https://moving-website-api.kokos-ibo-58.workers.dev/api/telegram",
                 {
                     method: "POST",
